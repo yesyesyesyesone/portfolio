@@ -28,7 +28,7 @@ export const PROJECTS = [
       "Shows what filled up the agent's memory, and when it forgot the older parts.",
       "Hides API keys and tokens before they reach the screen. Nothing leaves your computer."],
     facts: [["Started", "December 12, 2026"], ["Last update", "December 23, 2026"], ["Built with", "TypeScript, React, Tailwind, Electron"], ["Runs on", "Mac, Windows, Linux and Docker"], ["Commits", "82"], ["License", "MIT, open source"]],
-    pictures: [["omni-timeline", "The timeline, with every file the agent read and changed"], ["omni-undo", "One file restored with Undo, next to its changes"]] },
+    pictures: [["omni-home", "The OmniDevTools home page"], ["omni-undo", "One file restored with Undo, next to its changes"]] },
   { id: "kinetixui", name: "kinetixUI", ...at("kinetixUI"), color: "#ff7ab5", tones: ["#e3177f", "#ff4f9a", "#7d12bd", "#c0104a", "#0b7fa8"],
     line: "WebGL animations you can copy into React.",
     about: "A moving background makes a website feel like yours, but it usually means a heavy 3D library or a lot of math. kinetixUI has 21 live ones, like northern lights, a black hole and rain on glass. Change the look, then copy it as one file that works when you paste it.",

@@ -1,12 +1,12 @@
 # portfolio
 
-My four apps, inside one scroll through the Earth.
+My four apps, cut open with four swords.
 
 **https://yesyesyesyesone.vercel.app**
 
-[![My name in ice, above the Earth](preview.jpg)](https://yesyesyesyesone.vercel.app)
+[![Swords dropping through my name in ice](preview.jpg)](https://yesyesyesyesone.vercel.app)
 
-A sword smashes through my name and stabs into the Earth. It goes down through four layers with one app in each, until the Earth breaks in two and four crystals come out. Every crystal opens the page of one app. In a hurry? "Skip intro" goes straight to the crystals.
+Scroll once and four swords drop through my name and into the ice, one for every app. Every scroll after that is one cut: the screen splits open, and behind it is the next project with a short intro. "Look inside" opens the whole page. In a hurry? Click a sword, or a name in the menu.
 
 It's all real 3D, drawn live in the browser. No video.
 
@@ -23,14 +23,15 @@ Then open http://localhost:5180.
 ## Where things are
 
 - `projects.js`: the texts, dates and links of the apps
-- `earth.js`: the start, from the name to the moment the sword hits
-- `journey.js`: everything after that, from the layers to the ending
-- `shaft.js` and `crystals.js`: the inside of the Earth and the ice
+- `pages.js`: the short intros and the pages
+- `main.js`: what you see at every step, the cuts, and the scrolling
+- `blade.js`: the swords, the ice around them and the cracks
+- `name.js`, `letters.js` and `ice.js`: the name in ice
 - `sound.js`: when each sound plays
+- `sharpness.js`: keeps it sharp and smooth on every computer
 
 ## Made with
 
 - [three.js](https://threejs.org) for the 3D
-- [Blender](https://www.blender.org) for the sword and the Earth
-- [Natural Earth](https://www.naturalearthdata.com) for the coastlines
+- [Blender](https://www.blender.org) for the ring, the y and the chain of the swords
 - Real recordings from Freesound: [glass](https://freesound.org/people/chewiesmissus/sounds/244238/), [comet](https://freesound.org/people/IENBA/sounds/698696/) and [explosion](https://freesound.org/people/craigsmith/sounds/674910/)

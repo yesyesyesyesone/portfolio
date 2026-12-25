@@ -1,5 +1,4 @@
-// Black ice, colored glass and the light they reflect. All drawn in code: no pictures or files from the game.
-// The ice is deep wet color with black patches and thin cracks. All five colors run through each other like marble.
+// Ice, and what it mirrors: a lamp and a few soft lights. All drawn in code: no pictures and no files from any game.
 import * as THREE from "three";
 
 export const ICE = { blue: "#0b7fa8", green: "#17a02c", red: "#c01410", purple: "#7d12bd", pink: "#e3177f" };
@@ -55,100 +54,28 @@ export function addRim(geometry) {
   geometry.setAttribute("rim", new THREE.BufferAttribute(rim.map((v) => Math.min(1, Math.max(0, v / top))), 1));
 }
 
-// swirl: how far it takes to run through all five colors. grain: how fine the pattern is. pale: how light the edges get.
-export function iceMaterial({ swirl = 0.55, grain = 1, pale = 0.5, milk = 0, tones = [ICE.blue, ICE.purple, ICE.pink, ICE.red, ICE.green] } = {}) {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, envMapIntensity: 1.5 });
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { noise, colors: { value: tones.map((c) => new THREE.Color(c)) }, swirl: { value: swirl }, grain: { value: grain }, pale: { value: pale }, milk: { value: milk } });
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float rim; varying float vRim, vUp; varying vec3 vIce;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vec4 inPlace = vec4(position, 1.0);
-        #ifdef USE_INSTANCING
-          inPlace = instanceMatrix * inPlace;
-        #endif
-        vIce = inPlace.xyz; vRim = rim; vUp = normal.y;`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-        uniform sampler3D noise; uniform vec3 colors[5]; uniform float swirl, grain, pale, milk; varying float vRim, vUp; varying vec3 vIce;
-        float iceHeight; float iceFrost; vec3 iceDeep;
-        vec4 marble(float t) { t = fract(t) * 5.0; int one = int(t), two = one == 4 ? 0 : one + 1; float f = smoothstep(0.30, 0.70, fract(t));   // rgb: color, a: how close to a border
-          return vec4(mix(colors[one], colors[two], f), 4.0 * f * (1.0 - f)); }
-        vec4 ice(vec3 p) { const vec3 aside = vec3(0.3, 0.3, -0.3) / 64.0; return 0.5 * (texture(noise, p + aside) + texture(noise, p - aside)); }   // two looks close together: no squares or stripes in the shine`)
-      .replace("#include <color_fragment>", `
-        vec4 wide = ice(vIce * 0.83 * grain), close = ice(vIce * 2.9 * grain + 0.37), tiny = ice(vIce * 9.0 * grain + 0.71);
-        float thinness = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0);
-        vec4 mixed = marble(vIce.y * swirl * grain + atan(vIce.x, vIce.z) * 0.15915 + (wide.r - 0.5) * 2.1 + (close.r - 0.5) * 0.7 + (tiny.r - 0.5) * 0.12 + thinness * 0.16);   // shifts a little as it turns
-        vec3 tint = mixed.rgb;
-        float edge = smoothstep(0.45, 1.0, vRim + (close.r - 0.5) * 0.8 + (tiny.r - 0.5) * 0.5) * pale;
-        float crack = (1.0 - smoothstep(0.0, 0.055, wide.g)) * smoothstep(0.4, 0.6, close.r) + (1.0 - smoothstep(0.0, 0.07, close.g)) * 0.5 * smoothstep(0.5, 0.62, wide.r);
-        iceFrost = clamp(max(edge, crack * 0.8), 0.0, 1.0);
-        float dark = smoothstep(0.435, 0.555, wide.r * 0.42 + close.r * 0.42 + tiny.r * 0.16);                              // the black in black ice
-        iceDeep = mix(tint * tint * 0.10 + 0.004, tint * 1.12, dark * (1.0 - 0.45 * mixed.a));
-        iceDeep += tint * 0.45 * pow(close.b, 2.0) * dark;
-        vec3 white = mix(tint * 1.3, vec3(0.85, 0.90, 0.95), 0.42 + 0.4 * crack);                          // pale, but still in color
-        iceDeep = mix(iceDeep, mix(vec3(dot(tint, vec3(0.3, 0.5, 0.2))), tint, 0.62) * 0.75 + vec3(0.16, 0.19, 0.21), milk * (0.35 + 0.65 * smoothstep(0.15, 0.75, vRim)));
-        diffuseColor.rgb = mix(iceDeep, white, iceFrost);
-        iceHeight = close.r * 0.012 + iceFrost * (0.005 + 0.004 * tiny.r) - crack * 0.004;`)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.10, 0.34, iceFrost);")
-      .replace("#include <normal_fragment_maps>", `
-        { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1);
-          vec3 slope = sign(det) * (dFdx(iceHeight) * r1 + dFdy(iceHeight) * r2);
-          normal = normalize(abs(det) * normal - slope * 0.9 / (grain * grain)); }`)
-      .replace("#include <emissivemap_fragment>", `
-        { float thin = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);                         // light coming through the thin parts
-          totalEmissiveRadiance += iceDeep * (0.14 + 0.9 * thin) * (1.0 - 0.8 * iceFrost); }`);
-  };
-  m.customProgramCacheKey = () => "ice";
-  return m;
-}
-
-// See-through glass in one color with a mirror-like surface: slightly wavy, so reflections run across it like on real glass,
-// with a thin rainbow film on top, and the light behind it splits into colors at the edges.
-export function glassMaterial(color, edge, lit = 0.03) {                      // lit: how much of its own color it gives off
-  const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color).lerp(new THREE.Color("#ffffff"), 0.72), roughness: 0.04, transmission: 1, thickness: 0.06, ior: 1.75, dispersion: 5,
-    attenuationColor: new THREE.Color(color), attenuationDistance: 0.2, envMapIntensity: 1.35, clearcoat: 1, clearcoatRoughness: 0.02,
-    iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [180, 460] });
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { noise, inner: { value: new THREE.Color(color) }, outer: { value: new THREE.Color(edge) }, lit: { value: lit } });
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vCard;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCard = position;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 inner, outer; uniform float lit; uniform sampler3D noise; varying vec3 vCard;")
-      .replace("#include <clearcoat_normal_fragment_maps>", `
-        { vec3 at = vec3(vCard.xy * 0.30, vCard.z + inner.r * 3.1 + inner.b), step = vec3(0.012, 0.0, 0.0);              // gentle waves
-          float here = texture(noise, at).r; vec2 wave = vec2(texture(noise, at + step.xyy).r - here, texture(noise, at + step.yxy).r - here);
-          vec3 lean = normalize(dFdx(vViewPosition)) * wave.x - normalize(dFdy(vViewPosition)) * wave.y;
-          normal = normalize(normal + lean * 0.35); clearcoatNormal = normalize(clearcoatNormal + lean * 0.7); }`)
-      .replace("#include <emissivemap_fragment>", `
-        { vec2 far = abs(vCard.xy) - vec2(0.5, 0.33333) + 0.06; float rim = length(max(far, 0.0)) + min(max(far.x, far.y), 0.0) - 0.06;   // 0 on the outline, less inside
-          float line = smoothstep(-0.012, -0.002, rim), glow = exp(rim * 16.0);
-          totalEmissiveRadiance += inner * (lit + 0.16 * glow) + outer * 0.35 * line; }`);
-  };
-  m.onBeforeCompile = ((before) => (s) => { before(s);
-    // the spine and flowers mirrored in the glass: the picture behind it, flipped, stretched wide and a little wavy, strongest towards the sides
-    s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `
-        { vec4 on = projectionMatrix * vec4(-vViewPosition, 1.0); vec2 at = on.xy / on.w; float ripple = texture(noise, vec3(vCard.xy * 0.9, inner.g)).r - 0.5;
-          vec2 flip = vec2(at.x * -0.36 + ripple * 0.10, at.y + 0.10 + ripple * 0.06) * 0.5 + 0.5;
-          vec3 mirrored = getTransmissionSample(flip, 0.12, 1.5).rgb; float side = smoothstep(0.02, 0.5, abs(vCard.x)), slant = 0.55 + 0.45 * sin((vCard.x * 1.1 + vCard.y) * 9.0 + at.y * 5.0);
-          outgoingLight += mirrored * mix(vec3(1.0), inner * 1.6, 0.25) * (0.10 + 0.50 * side) * slant; }
-        #include <opaque_fragment>`);
-  })(m.onBeforeCompile);
-  m.customProgramCacheKey = () => "glass";
-  return m;
-}
-
-// The room everything reflects: dark, with many thin slanted lights all the way round, in white and the five ice colors.
-export function makeRoom(renderer) {
-  const room = new THREE.Scene(), dark = new THREE.Color("#0d1016");
-  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: dark, side: THREE.BackSide })));
-  const light = (color, power, degrees, wide, tall, height, slant) => {      // bright down the middle, fading out to both sides
-    const shape = new THREE.PlaneGeometry(wide, tall, 6, 1), shine = new THREE.Color(color).multiplyScalar(power), one = new THREE.Color(), colors = [];
-    for (let i = 0; i < shape.attributes.uv.count; i++) one.copy(dark).lerp(shine, Math.sin(Math.PI * shape.attributes.uv.getX(i)) ** 2).toArray(colors, i * 3);
-    shape.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    const m = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    m.position.set(10 * Math.sin(degrees * Math.PI / 180), height, 10 * Math.cos(degrees * Math.PI / 180)); m.lookAt(0, height * 0.4, 0); m.rotateZ(slant); room.add(m);
-  };
-  const order = [ICE.blue, "#ffffff", ICE.pink, ICE.green, ICE.purple, "#ffffff", ICE.red, ICE.blue, ICE.pink];
-  for (let i = 0; i < 27; i++) { const c = order[i % 9], white = c === "#ffffff"; light(c, white ? 6 : 12, i * 13.33 + 4 * Math.sin(i * 2.3), white ? 0.5 : 0.7 + 0.5 * Math.abs(Math.sin(i * 1.3)), 16, Math.sin(i * 1.7), 0.5); }
-  light("#ffffff", 5, 0, 9, 3, 11, 0); light("#7fb4ff", 2, 180, 9, 4, -10, 0);
-  const maker = new THREE.PMREMGenerator(renderer), result = maker.fromScene(room, 0.008).texture;
-  maker.dispose();
-  return result;
+// Real ice. You look into it: veils, cracks and tiny bubbles sit at different depths and slide past each other.
+// tones: five colors that run through it. along: which way they run, [x, y, z, start]. grain: how fine the pattern is. milk: how cloudy it is.
+// move: code that moves a splinter. It sets pivot (the middle of the splinter), at (how far it has gone), turn and size. film: how much of a rainbow is on it; with a film the five colors also repeat.
+export function realIce({ tones, along = [0, 0.1, 0, 0.5], grain = 1, milk = 0.3, frost = 1, blur = 0.5, film = 0, uniforms = {}, attributes = "", move = "" }) {
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { noise, tones: { value: tones.map((c) => new THREE.Color(c)) }, along: { value: new THREE.Vector4(...along) }, grain: { value: grain }, milk: { value: milk }, frost: { value: frost }, blur: { value: blur }, film: { value: film }, ...uniforms },
+    vertexShader: `attribute float rim; ${attributes} uniform vec3 sun; varying vec3 vAt, vN, vEye, vWorld, vSun, vOut; varying float vRim;
+      vec3 spin(vec3 p, vec3 a, float t) { return p * cos(t) + cross(a, p) * sin(t) + a * dot(a, p) * (1.0 - cos(t)); } mat3 spun(vec3 a, float t) { return mat3(spin(vec3(1.0, 0.0, 0.0), a, t), spin(vec3(0.0, 1.0, 0.0), a, t), spin(vec3(0.0, 0.0, 1.0), a, t)); }
+      void main() { vec3 at = vec3(0.0), pivot = vec3(0.0); mat3 turn = mat3(1.0), m = mat3(modelMatrix); float size = 1.0, s2 = dot(m[0], m[0]); ${move}
+        vec4 w = modelMatrix * vec4(pivot + turn * (position - pivot) * size + at, 1.0); vWorld = w.xyz; vAt = position; vN = normal; vRim = rim; vOut = m * (turn * normal); vEye = position + transpose(turn) * (transpose(m) * (cameraPosition - w.xyz)) / s2; vSun = transpose(turn) * (transpose(m) * sun) / sqrt(s2); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `precision highp sampler3D; uniform sampler3D noise; uniform vec3 tones[5], sun, hit; uniform vec4 along; uniform float grain, milk, frost, blur, film, time, shade; varying vec3 vAt, vN, vEye, vWorld, vSun, vOut; varying float vRim;
+      vec3 tintAt(vec3 p, float n) { float t = dot(p, along.xyz) + along.w + (n - 0.5) * blur; t = film > 0.0 ? fract(t) * 5.0 : clamp(t, 0.0, 0.9999) * 4.0; int i = int(t); return mix(tones[i], tones[(i + 1) % 5], smoothstep(0.15, 0.85, fract(t))); }
+      vec3 around(vec3 r, float lamps) {                                                       // what the ice reflects: the lamp, and two soft lights that slide over every edge
+        float s = max(dot(r, sun), 0.0); vec3 v = mat3(viewMatrix) * r, c = vec3(1.0, 0.96, 0.90) * (smoothstep(0.9975, 0.9995, s) * 34.0 + pow(s, 60.0) * 0.9);
+        float a = (atan(v.x, v.z) + v.y * 0.55) * 4.0, k = floor(a / 6.2832 + 0.25); return c + vec3(0.92, 0.96, 1.0) * (smoothstep(0.90, 0.97, sin(a)) * (1.1 + 0.9 * sin(k * 2.4)) + 0.22 * smoothstep(0.2, 1.0, sin(a))) * smoothstep(0.98, 0.55, abs(v.y)) * 1.5 * lamps + vec3(0.010, 0.013, 0.020); }
+      void main() { float face = gl_FrontFacing ? 1.0 : -1.0; vec3 n = normalize(vN) * face, out_ = normalize(vOut) * face, way = normalize(vAt - vEye), q = vAt * grain; vec4 a = texture(noise, q * 0.7 + 0.13), b = texture(noise, q * 3.1 + 0.41);
+        vec3 wave = vec3(a.r, texture(noise, q * 0.7 + 0.47).r, texture(noise, q * 0.7 + 0.81).r) - 0.5, m = normalize(n + wave * 0.12 + (vec3(b.r, b.a, b.b) - 0.5) * 0.012), r = refract(way, m, 0.763);
+        float sunny = max(dot(m, vSun), 0.0), behind = pow(max(dot(r, vSun), 0.0), 2.0), lit = 0.30 + 1.15 * sunny + 1.7 * behind, through = 1.0; vec3 body = vec3(0.0), tint = tintAt(vAt, a.r);
+        for (int i = 0; i < 6; i++) { float k = float(i), d = 0.015 + 0.055 * k * (k + 1.5); vec4 x = texture(noise, (q + r * d) * (0.74 - 0.03 * k) + 0.19 * k); vec3 here = tintAt(vAt + r * d / grain, x.r);
+          float veil = smoothstep(0.42, 0.70, x.r), crack = exp(-pow(x.g / (0.007 + 0.026 * x.a + 0.005 * k), 2.0)) * smoothstep(0.40, 0.56, x.r), thin = (1.0 - smoothstep(0.0, 0.045, x.b)) * smoothstep(0.54, 0.68, x.r);
+          body += through * exp(-d * 1.1) * lit * (here * (0.035 + 0.44 * veil * veil) + mix(here, vec3(1.0), 0.5) * milk * veil * 0.30 + mix(here, vec3(1.0), 0.72) * (crack * 0.95 + thin * 0.28)); through *= 1.0 - 0.20 * veil - 0.55 * crack; }
+        float cold = smoothstep(0.62, 1.0, vRim + (a.r - 0.5) * 0.7 + (b.r - 0.5) * 0.5) * frost; vec3 snow = mix(tint, vec3(0.88, 0.94, 1.0), 0.62) * (0.10 + 1.05 * sunny + 0.55 * behind + 0.22 * max(-dot(out_, hit), 0.0) * vec3(0.5, 0.75, 1.0)) * (0.70 + 0.6 * b.r);
+        vec3 look = normalize(vWorld - cameraPosition), bent = normalize(out_ + wave * 0.05), back = reflect(look, bent); float slant = max(dot(-look, bent), 0.0), mirror = 0.075 + 0.60 * pow(1.0 - slant, 5.0); mirror *= 1.0 - 0.7 * cold;
+        vec3 seen = around(refract(look, bent, 0.80), 0.10) * mix(tint, vec3(1.0), 0.15) * through * 0.75, shine_ = min(around(back, 1.0), 6.0); if (film > 0.0) shine_ *= mix(vec3(1.0), 0.35 + 1.3 * (0.5 + 0.5 * cos(6.2832 * ((1.1 + 1.5 * a.r) * (0.35 + 0.65 * slant) * vec3(1.0, 1.22, 1.48) + vec3(0.0, 0.05, 0.12)))), film);      // film: a thin layer on top that splits the light into colors, like oil on water
+        vec3 c = mix(body + seen, snow, cold * 0.70) * (1.0 - mirror) + shine_ * (mirror + 0.05 * film); gl_FragColor = vec4(c * shade, 1.0); }` });
 }
