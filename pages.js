@@ -11,8 +11,8 @@ export const pages = PROJECTS.map((p) => {
   const text = make("div", { className: "text" }, back, make("h2", {}, p.name), make("p", { className: "line" }, p.line), make("p", {}, p.about), make("ul", {}, ...p.does.map((d) => make("li", {}, d))),
     make("p", { className: "go" }, link("See the code on GitHub", p.repo), link("Open the website", p.site)), make("dl", {}, ...p.facts.map(([k, v]) => make("div", {}, make("dt", {}, k), make("dd", {}, v)))));
   const shots = make("div", { className: "pictures" }, ...pictures); shots.style.setProperty("--sum", shapes.reduce((a, b) => a + b));
-  const article = tint(make("article", { id: p.id, tabIndex: -1, className: shapes[0] > 1 ? "wide" : "" }, make("div", { className: "sheet" }, text, shots)), p); article.setAttribute("aria-label", p.name);
-  $("#end").before(article); return { article, back, shots: pictures.slice(0, shapes[0] > 1 ? 2 : 1).map((a, n) => ({ img: a.querySelector("img"), size: size(p.pictures[n][0]) })) };      // shots: what flies around the swords. Two where the pictures are wide, so all four are about as tall
+  const sheet = make("div", { className: "sheet" }, text, shots), article = tint(make("article", { id: p.id, tabIndex: -1, className: shapes[0] > 1 ? "wide" : "" }, sheet), p); article.setAttribute("aria-label", p.name);
+  $("#end").before(article); return { article, sheet, back, shots: pictures.slice(0, shapes[0] > 1 ? 2 : 1).map((a, n) => ({ img: a.querySelector("img"), size: size(p.pictures[n][0]) })) };      // shots: what flies around the swords. Two where the pictures are wide, so all four are about as tall
 });
 export const labels = PROJECTS.map((p) => { const a = jump(p, {}, make("strong", {}, p.name), make("span", {}, p.line)); $("#labels").append(a); return a; });
 export const menu = PROJECTS.map((p) => { const a = jump(p, {}, p.name); $("#menu").append(a); return a; });

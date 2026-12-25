@@ -6,7 +6,7 @@ My four apps, cut open with four swords.
 
 [![Swords dropping through my name in ice](preview.jpg)](https://yesyesyesyesone.vercel.app)
 
-First there is my name. Scroll once and four swords drop through it and into the ice, one for every app. Scroll again and all four apps come up at once and race around them. Every scroll after that is one cut, and behind it is the whole page of the next app. In a hurry? Click a sword, or a name in the menu.
+First there is my name. Scroll, and four swords drop through it and into the ice, one for every app. Keep going and all four apps come up at once and race around them. After that the screen is cut open to the page of each app. Everything follows your scrolling: stop and it stops, scroll back and it goes back. In a hurry? Click a sword, or a name in the menu.
 
 It's all real 3D, drawn live in the browser. No video.
 
