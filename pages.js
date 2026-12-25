@@ -3,7 +3,7 @@ import { PROJECTS } from "./projects.js";
 
 const make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; }, $ = (q) => document.querySelector(q);
 const link = (text, href) => make("a", { href, target: "_blank", rel: "noopener" }, text), tint = (e, p) => { e.style.setProperty("--color", p.color); return e; }, jump = (p, props, ...inside) => tint(make("a", { href: "#" + p.id, ...props }, ...inside), p);
-const SIZES = { "anygpu-share": [1233, 1574], "anygpu-borrow": [780, 1500], cooked: [1240, 2204], "omni-home": [1800, 1125], "kinetix-home": [1800, 1125] }, size = (file) => SIZES[file] ?? SIZES[file.split("-")[0]] ?? [1200, 750];
+const SIZES = { "anygpu-share": [1233, 1574], "anygpu-borrow": [780, 1500], cooked: [1240, 2204], omni: [1800, 1125], "kinetix-home": [1800, 1125] }, size = (file) => SIZES[file] ?? SIZES[file.split("-")[0]] ?? [1200, 750];
 
 export const pages = PROJECTS.map((p) => {
   const shapes = p.pictures.map(([file]) => size(file)[0] / size(file)[1]), back = make("button", { type: "button", className: "back" }, "Back");

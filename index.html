@@ -32,7 +32,7 @@
 
   #home, #pick { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; margin: 0; padding: 40px 24px 24px; font-size: 15px; line-height: 20px; color: #dfe2ea; text-align: center; text-shadow: 0 0 10px #000, 0 0 10px #000; pointer-events: none; }
   #labels a { position: fixed; z-index: 2; top: 0; left: 0; box-sizing: border-box; padding-inline: 6px; font-size: 15px; line-height: 1.35; color: #eceae6; text-align: center; text-wrap: balance; text-decoration: none; text-shadow: 0 0 10px #000, 0 0 10px #000, 0 0 3px #000; }
-  #labels strong { display: block; font-weight: 600; font-size: 20px; color: var(--color); } #labels a:hover strong { text-decoration: underline; text-underline-offset: 5px; } #labels:not(.all) span { display: none; }
+  #labels strong { display: block; font-weight: 600; font-size: 20px; color: var(--color); } #labels a:hover strong { text-decoration: underline; text-underline-offset: 5px; }
 
   article { z-index: 2; overflow: hidden; overflow: clip; outline: none; transition: none; --gap: clamp(32px, 5vw, 96px); }
   .torn { z-index: 2; overflow: hidden; pointer-events: none; visibility: hidden; opacity: 0; } .torn.on { visibility: visible; opacity: 1; } .torn article { visibility: inherit; opacity: 1; will-change: transform; }
@@ -79,7 +79,7 @@
 <canvas role="img" aria-label="Four swords of ice drop through the name and into the ice below. Each one belongs to an app."></canvas>
 <p id="home" class="on">Loading</p>
 <nav id="labels" aria-label="The four swords"></nav>
-<p id="pick">Pick one, or keep scrolling</p>
+<p id="pick">Scroll down, or pick one</p>
 <main>
   <section id="end"><h2>All four are open source.</h2><p><a href="https://github.com/yesyesyesyesone" target="_blank" rel="noopener">github.com/yesyesyesyesone</a></p><p id="repos"></p></section>
 </main>

@@ -1,4 +1,4 @@
-// The four swords, one for every app, and the ice they break: a blade of black ice in loose pieces on a chain, a dark guard, and the ring with the y on top. All four have the same shape; only the colors in the ice are different.
+// The four swords, one for every app, and the ice they break: a blade of black ice in loose pieces on a chain, a dark guard, and a ring on top. All four have the same shape; only the colors in the ice are different.
 import * as THREE from "three";
 import { mergeGeometries } from "./three-0.180.0/BufferGeometryUtils.js";
 import { ICE, noise, addRim } from "./ice.js";
@@ -40,19 +40,19 @@ function blackIce({ grain = 1, pale = 0.5, tones, room, glow }) {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float rim; varying float vRim; varying vec3 vIce;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvIce = position; vRim = rim;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
         uniform sampler3D noise; uniform mat3 normalMatrix; uniform vec3 colors[5]; uniform float grain, pale, glow; varying float vRim; varying vec3 vIce; float iceFrost; vec3 iceDeep;
-        vec4 marble(float t) { t = fract(t) * 5.0; int one = int(t), two = one == 4 ? 0 : one + 1; float f = smoothstep(0.30, 0.70, fract(t)); return vec4(mix(colors[one], colors[two], f), 4.0 * f * (1.0 - f)); }      // rgb: color, a: how close to a border
+        vec4 marble(float t) { t = min(fract(t) * 5.0, 4.9999); int one = int(t), two = one == 4 ? 0 : one + 1; float f = smoothstep(0.30, 0.70, fract(t)); return vec4(mix(colors[one], colors[two], f), 4.0 * f * (1.0 - f)); }      // rgb: color, a: how close to a border
         vec4 ice(vec3 p) { const vec3 aside = vec3(0.3, 0.3, -0.3) / 64.0; return 0.5 * (texture(noise, p + aside) + texture(noise, p - aside)); }      // two looks close together: no squares or stripes in the shine`)
       .replace("#include <color_fragment>", `
-        vec4 wide = ice(vIce * 0.83 * grain), close = ice(vIce * 2.9 * grain + 0.37), tiny = ice(vIce * 9.0 * grain + 0.71); float thinness = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0);
-        vec4 mixed = marble(vIce.y * 0.55 * grain + atan(vIce.x, vIce.z) * 0.15915 + (wide.r - 0.5) * 2.1 + (close.r - 0.5) * 0.7 + (tiny.r - 0.5) * 0.12 + thinness * 0.16); vec3 tint = mixed.rgb;      // shifts a little as it turns
+        vec4 wide = ice(vIce * 0.83 * grain), close = ice(vIce * 2.9 * grain + 0.37), tiny = ice(vIce * 9.0 * grain + 0.71); float thinness = 1.0 - min(abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.0); thinness *= thinness;
+        vec4 mixed = marble(vIce.y * 0.55 * grain + atan(vIce.x, vIce.z + 1e-6) * 0.15915 + (wide.r - 0.5) * 2.1 + (close.r - 0.5) * 0.7 + (tiny.r - 0.5) * 0.12 + thinness * 0.16); vec3 tint = mixed.rgb;      // shifts a little as it turns
         float edge = smoothstep(0.45, 1.0, vRim + (close.r - 0.5) * 0.8 + (tiny.r - 0.5) * 0.5) * pale, crack = (1.0 - smoothstep(0.0, 0.055, wide.g)) * smoothstep(0.4, 0.6, close.r) + (1.0 - smoothstep(0.0, 0.07, close.g)) * 0.5 * smoothstep(0.5, 0.62, wide.r); iceFrost = clamp(max(edge, crack * 0.8), 0.0, 1.0);
-        float dark = smoothstep(0.435, 0.555, wide.r * 0.42 + close.r * 0.42 + tiny.r * 0.16); iceDeep = mix(tint * tint * 0.10 + 0.004, tint * 1.12, dark * (1.0 - 0.45 * mixed.a)); iceDeep += tint * 0.45 * pow(close.b, 2.0) * dark;      // dark: the black in black ice
+        float dark = smoothstep(0.435, 0.555, wide.r * 0.42 + close.r * 0.42 + tiny.r * 0.16); iceDeep = mix(tint * tint * 0.10 + 0.004, tint * 1.12, dark * (1.0 - 0.45 * mixed.a)); iceDeep += tint * 0.45 * close.b * close.b * dark;      // dark: the black in black ice
         vec3 white = mix(tint * 1.3, vec3(0.85, 0.90, 0.95), 0.42 + 0.4 * crack); diffuseColor.rgb = mix(iceDeep, white, iceFrost);`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.10, 0.34, iceFrost);")
       .replace("#include <normal_fragment_maps>", `
         { vec3 q = vIce * 2.9 * grain + 0.37; const vec2 e = vec2(1.0 / 64.0, 0.0); vec3 slope = normalMatrix * (vec3(texture(noise, q + e.xyy).r, texture(noise, q + e.yxy).r, texture(noise, q + e.yyx).r) - vec3(texture(noise, q - e.xyy).r, texture(noise, q - e.yxy).r, texture(noise, q - e.yyx).r)); normal = normalize(normal - (slope - dot(slope, normal) * normal) * (1.0 - 0.7 * iceFrost) / grain); }      // how the ice bulges, measured in the noise itself, so it is smooth up close`)
       .replace("#include <emissivemap_fragment>", `
-        { float thin = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0); totalEmissiveRadiance += iceDeep * (0.14 + 0.9 * thin + glow) * (1.0 - 0.8 * iceFrost); }      // light that comes through the thin parts`);
+        { float thin = 1.0 - min(abs(dot(normal, normalize(vViewPosition))), 1.0); totalEmissiveRadiance += iceDeep * (0.14 + 0.9 * thin * thin + glow) * (1.0 - 0.8 * iceFrost); }      // light that comes through the thin parts`);
   };
   m.customProgramCacheKey = () => "black ice"; return m;
 }
@@ -66,7 +66,7 @@ function cluster() {
   return out;
 }
 
-// parts: the ring, the y and one link of the chain. tones: the colors of each app. Gives back one group for every app; userData.glow makes its ice shine from inside, userData.turn slides the lights over it.
+// parts: the ring and one link of the chain. tones: the colors of each app. Gives back one group for every app; userData.glow makes its ice shine from inside, userData.turn slides the lights over it.
 export function makeSwords(renderer, parts, tones) {
   const room = colorfulRoom(renderer), blade = [], cross = [], move = new THREE.Matrix4();
   for (let i = 0; i < PIECES; i++) { const w = 0.37 - 0.085 * i / PIECES; piece(blade, { top: TOP - i * PITCH, long: PITCH - 0.085, wide: w, end: w * 0.70, point: 0.13, barb: 0.10, thick: 0.062 }); }
@@ -79,8 +79,8 @@ export function makeSwords(renderer, parts, tones) {
   const low = GUARD + 0.10, long = 0.92, gem = new THREE.OctahedronGeometry(0.095, 0); gem.scale(0.75, 1.5, 1.55); gem.translate(0, GUARD - 0.03, 0); const grip = new THREE.CylinderGeometry(0.066, 0.074, long, 24, 20); grip.translate(0, low + long / 2, 0);
   class Wrap extends THREE.Curve { constructor(way) { super(); this.way = way; } getPoint(t, p = new THREE.Vector3()) { const a = this.way * (t * Math.PI * 7 + 0.4), r = 0.076 - 0.006 * t; return p.set(r * Math.sin(a), low + 0.03 + t * (long - 0.06), r * Math.cos(a)); } }
   const link = only(parts.link), links = Array.from({ length: Math.ceil((PIECES * PITCH + 0.3) / 0.091) }, (_, i) => link.clone().applyMatrix4(move.makeRotationY(Math.PI / 4 + Math.PI / 2 * (i % 2)).setPosition(0, TOP + 0.1 - i * 0.091, 0)));
-  const ends = [low + 0.02, low + long].map((y) => only(new THREE.CylinderGeometry(0.094, 0.094, 0.055, 8).translate(0, y, 0))), top = ["ring", "mark"].map((n) => { const g = parts[n].clone(); if (!g.attributes.rim) addRim(g); return only(g, true).scale(1.95, 1.95, 1.95).translate(0, low + long + 0.27, 0); });
-  const shapes = { ice: mergeGeometries([solid(blade), only(gem, true), only(grip, true)]), top: mergeGeometries(top), steel: mergeGeometries([...links, ...ends]), guard: only(solid(cross)).translate(0, GUARD, 0), dark: mergeGeometries([1, -1].map((way) => only(new THREE.TubeGeometry(new Wrap(way), 220, 0.021, 6)))) };
+  const ends = [low + 0.02, low + long].map((y) => only(new THREE.CylinderGeometry(0.094, 0.094, 0.055, 8).translate(0, y, 0))), ring = parts.ring.clone(); if (!ring.attributes.rim) addRim(ring);
+  const shapes = { ice: mergeGeometries([solid(blade), only(gem, true), only(grip, true)]), top: only(ring, true).scale(1.95, 1.95, 1.95).translate(0, low + long + 0.27, 0), steel: mergeGeometries([...links, ...ends]), guard: only(solid(cross)).translate(0, GUARD, 0), dark: mergeGeometries([1, -1].map((way) => only(new THREE.TubeGeometry(new Wrap(way), 220, 0.021, 6)))) };
   const metal = (rough) => new THREE.MeshStandardMaterial({ color: "#8a93a0", metalness: 1, roughness: rough, envMap: room }), steel = metal(0.22), guard = metal(0.20), dark = new THREE.MeshStandardMaterial({ color: "#14161b", roughness: 0.55, metalness: 0.2, envMap: room });
   const pile = solid(cluster());
   return tones.map((t) => { const s = new THREE.Group(), glow = { value: 0 }, crystals = new THREE.Mesh(pile, blackIce({ grain: 1.4, pale: 0.5, tones: t, room, glow })); crystals.frustumCulled = false; const ice = blackIce({ grain: 0.62, pale: 0.8, tones: t, room, glow }), clay = blackIce({ grain: 1.55, pale: 0.12, tones: t, room, glow }); s.userData = { glow, crystals, room, turn: (y) => { for (const m of [ice, clay, steel, guard, dark, crystals.material]) m.envMapRotation.y = y; } };
@@ -94,7 +94,7 @@ export function makeChips(color, N = 110) {
     vertexShader: `attribute vec4 own; uniform float since; varying vec3 vAt; varying float vWhite; vec3 spin(vec3 p, vec3 a, float t) { return p * cos(t) + cross(a, p) * sin(t) + a * dot(a, p) * (1.0 - cos(t)); }
       void main() { float a = own.x * 6.2832, go = 0.25 + 1.9 * own.y * own.y, t = since; vec3 p = spin(position * vec3(0.55, 1.5, 0.55) * (0.3 + 1.1 * own.w) * (1.0 - smoothstep(0.55, 1.0, t)), normalize(own.xyz - 0.45), 3.0 * a + t * (6.0 + 14.0 * own.z)) + vec3(cos(a) * go, 0.9 + 3.6 * own.z, sin(a) * go) * t - vec3(0.0, 4.4 * t * t, 0.0);
         vec4 at = modelViewMatrix * vec4(p, 1.0); vAt = at.xyz; vWhite = own.w; gl_Position = projectionMatrix * at; }`,
-    fragmentShader: `uniform vec3 tint; varying vec3 vAt; varying float vWhite; void main() { vec3 n = normalize(cross(dFdx(vAt), dFdy(vAt))); float l = max(dot(n, normalize(vec3(-0.5, 0.7, 0.55))), 0.0); gl_FragColor = vec4(mix(tint, vec3(0.9, 0.96, 1.0), 0.25 + 0.5 * vWhite) * (0.16 + 1.5 * l * l), 1.0); }` }));
+    fragmentShader: `uniform vec3 tint; varying vec3 vAt; varying float vWhite; void main() { vec3 n = cross(dFdx(vAt), dFdy(vAt)); n /= max(length(n), 1e-9); float l = max(dot(n, normalize(vec3(-0.5, 0.7, 0.55))), 0.0); gl_FragColor = vec4(mix(tint, vec3(0.9, 0.96, 1.0), 0.25 + 0.5 * vWhite) * (0.16 + 1.5 * l * l), 1.0); }` }));
   m.frustumCulled = false; m.userData = own; return m;
 }
 
@@ -109,11 +109,11 @@ export function makeCracks(color, tones, start) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("own", new THREE.Float32BufferAttribute(own, 4)); g.setAttribute("tint", new THREE.Float32BufferAttribute(tint, 3)); g.setIndex(index); const u = { grow: { value: 1 }, power: { value: 1 }, time: { value: 0 } };
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: "attribute vec4 own; attribute vec3 tint; varying vec4 vOwn; varying vec3 vTint; void main() { vOwn = vec4(own.x * own.y, own.yzw); vTint = tint; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform float grow, power, time; varying vec4 vOwn; varying vec3 vTint; void main() { float d = abs(vOwn.x), px = fwidth(vOwn.x) * 0.9, w = max(vOwn.w, px), thin = min(1.0, vOwn.w / px), end = grow * 3.6, on = smoothstep(end, end - 0.25, vOwn.z), ahead = (vOwn.z - end + 0.15) / 0.16, front = exp(-ahead * ahead) * (1.0 - grow);
+    fragmentShader: `uniform float grow, power, time; varying vec4 vOwn; varying vec3 vTint; void main() { float d = abs(vOwn.x), px = max(fwidth(vOwn.x) * 0.9, 1e-5), w = max(vOwn.w, px), thin = min(1.0, vOwn.w / px), end = grow * 3.6, on = smoothstep(end, end - 0.25, vOwn.z), ahead = (vOwn.z - end + 0.15) / 0.16, front = exp(-ahead * ahead) * (1.0 - grow);
       float body = smoothstep(w, w * 0.45, d) * thin, core = smoothstep(w * 0.55, w * 0.15, d) * thin, halo = exp(-d * 26.0) * (1.0 - d / vOwn.y); vec3 c = vTint * (body * 1.5 + halo * 0.34) + (vTint * 0.4 + 0.6) * core * 1.3; gl_FragColor = vec4(c * on * (0.86 + 0.14 * sin(time * 1.3 - vOwn.z * 3.0)) * (1.0 + 3.0 * front) * power, 1.0); }` })); m.frustumCulled = false; m.renderOrder = 3; m.userData = u; return m;
 }
 
-// The ring with the y and the chain link are modelled in Blender. Everything else about the swords is made here.
+// The ring and the chain link are modelled in Blender. Everything else about the swords is made here.
 export async function loadParts(url) {
   let b; for (let i = 1; !b; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); b = await r.arrayBuffer(); } catch (e) { if (i === 4) throw e; await new Promise((go) => setTimeout(go, 250 * 2 ** i)); }
   const [x, y] = new Uint8Array(b, 0, 2); if (x === 0x1f && y === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
