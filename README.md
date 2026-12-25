@@ -6,7 +6,7 @@ My four apps, cut open with four swords.
 
 [![Swords dropping through my name in ice](preview.jpg)](https://yesyesyesyesone.vercel.app)
 
-First there is my name. Scroll once and four swords drop through it and into the ice, one for every app. Every scroll after that is one cut: behind the first is a preview of a project, behind the next its whole page, and so on. In a hurry? Click a sword, or a name in the menu.
+First there is my name. Scroll once and four swords drop through it and into the ice, one for every app. Scroll again and all four apps come up at once and race around them. Every scroll after that is one cut, and behind it is the whole page of the next app. In a hurry? Click a sword, or a name in the menu.
 
 It's all real 3D, drawn live in the browser. No video.
 
@@ -23,9 +23,10 @@ Then open http://localhost:5180.
 ## Where things are
 
 - `projects.js`: the texts, dates and links of the apps
-- `pages.js`: the short intros and the pages
+- `pages.js`: the pages, and the names under the swords
 - `main.js`: what you see at every step, the cuts, and the scrolling
 - `blade.js`: the swords, the ice around them and the cracks
+- `apps.js`: the apps that race around the swords
 - `name.js`, `letters.js` and `ice.js`: the name in ice
 - `sound.js`: when each sound plays
 - `sharpness.js`: keeps it sharp and smooth on every computer

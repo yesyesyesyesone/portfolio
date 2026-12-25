@@ -1,4 +1,4 @@
-// Everything about the projects that is normal text: the short intros, the pages you click into, the names under the swords, and the small menu. The texts are in projects.js.
+// Everything about the projects that is normal text: the pages, the names under the swords, and the small menu. The texts are in projects.js.
 import { PROJECTS } from "./projects.js";
 
 const make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; }, $ = (q) => document.querySelector(q);
@@ -12,8 +12,7 @@ export const pages = PROJECTS.map((p) => {
     make("p", { className: "go" }, link("See the code on GitHub", p.repo), link("Open the website", p.site)), make("dl", {}, ...p.facts.map(([k, v]) => make("div", {}, make("dt", {}, k), make("dd", {}, v)))));
   const shots = make("div", { className: "pictures" }, ...pictures); shots.style.setProperty("--sum", shapes.reduce((a, b) => a + b));
   const article = tint(make("article", { id: p.id, tabIndex: -1, className: shapes[0] > 1 ? "wide" : "" }, make("div", { className: "sheet" }, text, shots)), p); article.setAttribute("aria-label", p.name);
-  const glass = make("i"), hello = jump(p, { className: "hello" }, make("span", { className: "words" }, make("strong", {}, p.name), make("span", {}, p.line), make("b", {}, "Look inside")), glass);
-  $("#end").before(hello, article); return { hello, glass, article, back, img: pictures[0].querySelector("img"), size: size(p.pictures[0][0]) };
+  $("#end").before(article); return { article, back, shots: pictures.slice(0, shapes[0] > 1 ? 2 : 1).map((a, n) => ({ img: a.querySelector("img"), size: size(p.pictures[n][0]) })) };      // shots: what flies around the swords. Two where the pictures are wide, so all four are about as tall
 });
 export const labels = PROJECTS.map((p) => { const a = jump(p, {}, make("strong", {}, p.name), make("span", {}, p.line)); $("#labels").append(a); return a; });
 export const menu = PROJECTS.map((p) => { const a = jump(p, {}, p.name); $("#menu").append(a); return a; });
