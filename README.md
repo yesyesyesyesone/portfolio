@@ -6,7 +6,7 @@ My four apps, cut open with four swords.
 
 [![Swords dropping through my name in ice](preview.jpg)](https://yesyesyesyesone.vercel.app)
 
-Scroll once and four swords drop through my name and into the ice, one for every app. Every scroll after that is one cut: the screen splits open, and behind it is the next project with a short intro. "Look inside" opens the whole page. In a hurry? Click a sword, or a name in the menu.
+First there is my name. Scroll once and four swords drop through it and into the ice, one for every app. Every scroll after that is one cut: behind the first is a preview of a project, behind the next its whole page, and so on. In a hurry? Click a sword, or a name in the menu.
 
 It's all real 3D, drawn live in the browser. No video.
 
